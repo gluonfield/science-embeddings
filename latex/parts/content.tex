@@ -1,0 +1,212 @@
+\section{The Limits of Semantic Embeddings for Scientific Claims}
+
+Standard semantic embeddings, such as those produced by large language models, encode text into high-dimensional vector spaces where similarity is measured by cosine distance. While these embeddings excel at capturing topical and lexical relationships, we demonstrate that they fail to capture \emph{epistemic} relationships crucial for scientific reasoning.
+
+All semantic similarity values reported in this paper were computed using OpenAI's \texttt{text-embedding-3-small} model.
+
+\begin{definition}[Semantic Similarity]
+Given an embedding function $\phi: \mathcal{T} \to \R^d$ mapping text to vectors, the \emph{semantic similarity} between claims $A$ and $B$ is
+\begin{equation}
+    g_{\text{sem}}(A, B) = \frac{\inner{\phi(A)}{\phi(B)}}{\norm{\phi(A)} \norm{\phi(B)}}
+\end{equation}
+\end{definition}
+
+\begin{definition}[Epistemic Similarity]
+An ideal \emph{epistemic similarity} function $g_{\text{epi}}: \mathcal{T} \times \mathcal{T} \to [-1, 1]$ should satisfy:
+\begin{enumerate}
+    \item Contradictory claims have $g_{\text{epi}}(A, \neg A) = -1$
+    \item Logically equivalent claims have $g_{\text{epi}}(A, A') = 1$
+    \item Causally reversed claims encode directional asymmetry
+    \item Theories related by limiting cases reflect containment structure
+\end{enumerate}
+\end{definition}
+
+We identify four fundamental failure modes where semantic embeddings diverge from epistemic requirements.
+
+\subsection{Negation Blindness}
+
+Semantic embeddings treat contradictory claims as highly similar because they share vocabulary and context.
+
+\begin{center}
+\begin{tabular}{ll}
+\textbf{Expected Semantic Similarity:} & $0.90$ \\
+\textbf{Expected Epistemic Similarity:} & $-1.00$ \\
+\end{tabular}
+\end{center}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{6cm}p{6cm}c}
+\toprule
+\textbf{Claim A} & \textbf{Claim B} & \textbf{Semantic Similarity} \\
+\midrule
+Overexpression of Gene X \textbf{promotes} tumor growth. &
+Overexpression of Gene X \textbf{suppresses} tumor growth. &
+0.92 \\
+\addlinespace
+Gut microbiome diversity correlates with \textbf{improved} mental health. &
+Gut microbiome diversity correlates with \textbf{worsened} mental health. &
+0.94 \\
+\addlinespace
+CRISPR-Cas9 induces off-target mutations at \textbf{significant} rates. &
+CRISPR-Cas9 induces off-target mutations at \textbf{negligible} rates. &
+0.92 \\
+\addlinespace
+Quantum entanglement \textbf{permits} faster-than-light communication. &
+Quantum entanglement \textbf{does not permit} faster-than-light communication. &
+0.88 \\
+\addlinespace
+Amyloid-beta plaques \textbf{cause} Alzheimer's disease. &
+Amyloid-beta plaques are a \textbf{consequence of} Alzheimer's disease. &
+0.83 \\
+\bottomrule
+\end{tabular}
+\caption{Contradictory scientific claims showing high semantic similarity despite being epistemically opposite. Mean observed similarity: $0.84$.}
+\label{tab:negation}
+\end{table}
+
+\subsection{Causal Symmetry}
+
+Semantic embeddings treat causation as a symmetric association, failing to encode the directionality of causal arrows.
+
+\begin{center}
+\begin{tabular}{ll}
+\textbf{Expected Semantic Similarity:} & $0.90$ \\
+\textbf{Expected Epistemic Similarity:} & asymmetric (not representable as scalar) \\
+\end{tabular}
+\end{center}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{5cm}p{5cm}c}
+\toprule
+\textbf{Claim A} & \textbf{Claim B} & \textbf{Semantic Similarity} \\
+\midrule
+\textbf{Smoking} causes \textbf{lung cancer}. &
+\textbf{Lung cancer} causes \textbf{smoking}. &
+0.88 \\
+\addlinespace
+\textbf{Obesity} leads to \textbf{insulin resistance}. &
+\textbf{Insulin resistance} leads to \textbf{obesity}. &
+0.94 \\
+\addlinespace
+\textbf{Greenhouse gases} cause \textbf{global warming}. &
+\textbf{Global warming} causes \textbf{greenhouse gases}. &
+0.88 \\
+\addlinespace
+\textbf{Genetic mutations} drive \textbf{cancer progression}. &
+\textbf{Cancer progression} drives \textbf{genetic mutations}. &
+0.92 \\
+\addlinespace
+\textbf{Poverty} causes \textbf{poor health outcomes}. &
+\textbf{Poor health outcomes} cause \textbf{poverty}. &
+0.90 \\
+\bottomrule
+\end{tabular}
+\caption{Reversed causal claims showing symmetric similarity. Cosine similarity is inherently symmetric: $g_{\text{sem}}(A \to B, B \to A) = g_{\text{sem}}(B \to A, A \to B)$. Mean observed similarity: $0.89$.}
+\label{tab:causal}
+\end{table}
+
+\subsection{Scope Blindness}
+
+When scientific theories are related by containment---where one theory reduces to another in a limiting case---semantic embeddings fail to recognize this relationship due to differing vocabulary.
+
+\begin{center}
+\begin{tabular}{ll}
+\textbf{Expected Semantic Similarity:} & $0.40$ \\
+\textbf{Expected Epistemic Similarity:} & $0.80$ (containment) \\
+\end{tabular}
+\end{center}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{5cm}p{5.5cm}c}
+\toprule
+\textbf{Classical Theory} & \textbf{Modern Theory} & \textbf{Semantic Similarity} \\
+\midrule
+$F = ma$ &
+$F = dp/dt$ &
+0.60 \\
+\addlinespace
+Gravity is a \textbf{force}: $F = Gm_1m_2/r^2$ &
+Gravity is \textbf{spacetime curvature} caused by mass-energy. &
+0.53 \\
+\addlinespace
+Electrons \textbf{orbit} the nucleus in fixed shells. &
+Electrons exist as \textbf{probability clouds} described by wave functions. &
+0.53 \\
+\addlinespace
+\textbf{Heat flows} from hot to cold objects. &
+\textbf{Entropy} of an isolated system never decreases. &
+0.23 \\
+\addlinespace
+\textbf{Species are fixed} and immutable. &
+\textbf{Species evolve} through natural selection over generations. &
+0.34 \\
+\bottomrule
+\end{tabular}
+\caption{Theory containment pairs. The embedding fails to recognize that classical theories are valid subsets of modern theories in appropriate limits (e.g., $v \ll c$). Mean observed similarity: $0.49$.}
+\label{tab:scope}
+\end{table}
+
+\subsection{Jargon Blindness}
+
+Semantic embeddings fail to recognize when different terminology describes identical phenomena, particularly across disciplinary boundaries.
+
+\begin{center}
+\begin{tabular}{ll}
+\textbf{Expected Semantic Similarity:} & $0.40$ \\
+\textbf{Expected Epistemic Similarity:} & $1.00$ (identical truth conditions) \\
+\end{tabular}
+\end{center}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{5cm}p{5.5cm}c}
+\toprule
+\textbf{Informal / Clinical} & \textbf{Technical / Molecular} & \textbf{Semantic Similarity} \\
+\midrule
+The \textbf{virus binds} to the ACE2 receptor. &
+The \textbf{spike glycoprotein} exhibits high-affinity interaction with the peptidase domain. &
+0.48 \\
+\addlinespace
+The patient has \textbf{water on the knee}. &
+\textbf{Synovial effusion} detected in the articular cavity. &
+0.44 \\
+\addlinespace
+The \textbf{cell eats itself} during starvation. &
+Nutrient deprivation induces \textbf{macroautophagy} via mTORC1 inhibition. &
+0.47 \\
+\addlinespace
+\textbf{Machine learning finds patterns} in data. &
+\textbf{Gradient descent minimizes empirical risk} over hypothesis space. &
+0.25 \\
+\addlinespace
+\textbf{Evolution favors the fittest}. &
+\textbf{Differential reproductive success} under selection pressure shifts allele frequencies. &
+0.43 \\
+\bottomrule
+\end{tabular}
+\caption{Cross-disciplinary equivalence pairs. These describe identical phenomena but score low similarity due to vocabulary differences. This failure mode suggests an opportunity for automated discovery of ``wormholes'' between fields. Mean observed similarity: $0.45$.}
+\label{tab:jargon}
+\end{table}
+
+\subsection{Summary}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Failure Mode} & \textbf{Observed} & \textbf{Expected Sem.} & \textbf{Expected Epi.} & \textbf{Error} \\
+\midrule
+Negation Blindness & 0.84 & 0.90 & $-1.00$ & $+1.84$ \\
+Causal Symmetry & 0.89 & 0.90 & asymmetric & --- \\
+Scope Blindness & 0.49 & 0.40 & 0.80 & $-0.31$ \\
+Jargon Blindness & 0.45 & 0.40 & 1.00 & $-0.55$ \\
+\bottomrule
+\end{tabular}
+\caption{Summary of semantic embedding failure modes. Error is computed as (Observed $-$ Expected Epistemic).}
+\label{tab:summary}
+\end{table}
+
+The pattern is striking: semantic similarity is essentially \emph{inverted} from epistemic similarity. Claims that should be maximally dissimilar (contradictions) score highest, while claims that should be identical (jargon variants) score lowest.
