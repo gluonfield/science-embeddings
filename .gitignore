@@ -1,3 +1,4 @@
-out/
+out/*
+!out/main.pdf
 .env
 .DS_Store
