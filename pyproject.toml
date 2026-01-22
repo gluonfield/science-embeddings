@@ -7,4 +7,5 @@ dependencies = [
     "numpy",
     "openai",
     "python-dotenv",
+    "scikit-learn>=1.7.2",
 ]
